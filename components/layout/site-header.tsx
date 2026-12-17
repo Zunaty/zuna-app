@@ -24,6 +24,7 @@ export function SiteHeader() {
   const { email, isLoading, signOut } = useAuthUser();
   const loginHref = `/auth/login?next=${encodeURIComponent(pathname)}`;
   const menuId = useId();
+  const headerRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const firstMobileLinkRef = useRef<HTMLAnchorElement>(null);
 
@@ -48,16 +49,27 @@ export function SiteHeader() {
       }
     };
 
+    const onPointerDown = (event: PointerEvent) => {
+      if (headerRef.current && !headerRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
   }, [open]);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border/60 bg-background/80 backdrop-blur-md">
+    <header ref={headerRef} className="sticky top-0 z-50 border-b border-border/60 bg-background/80 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <Link
           href="/"
           aria-label="Home"
+          aria-current={pathname === "/" ? "page" : undefined}
           onClick={() => setOpen(false)}
           className={cn(
             "inline-flex size-9 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -66,14 +78,19 @@ export function SiteHeader() {
               : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
           )}
         >
-          <Home className="size-5" />
+          <Home className="size-5" aria-hidden />
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
           {navLinks.map((item) => {
             const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
-              <Link key={item.href} href={item.href} className={navLinkClassName(active)}>
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={navLinkClassName(active)}
+              >
                 {item.label}
               </Link>
             );
@@ -92,7 +109,7 @@ export function SiteHeader() {
             aria-label={open ? "Close menu" : "Open menu"}
             onClick={() => setOpen((prev) => !prev)}
           >
-            {open ? <X className="size-5" /> : <Menu className="size-5" />}
+            {open ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
           </button>
         </div>
       </div>
@@ -107,6 +124,7 @@ export function SiteHeader() {
                   <Link
                     ref={index === 0 ? firstMobileLinkRef : undefined}
                     href={item.href}
+                    aria-current={active ? "page" : undefined}
                     onClick={() => setOpen(false)}
                     className={cn(navLinkClassName(active), "block")}
                   >
@@ -124,6 +142,7 @@ export function SiteHeader() {
                 <li className="border-t border-border/60 pt-2">
                   <Link
                     href="/profile"
+                    aria-current={pathname === "/profile" ? "page" : undefined}
                     onClick={() => setOpen(false)}
                     className={cn(
                       navLinkClassName(pathname === "/profile"),

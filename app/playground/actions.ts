@@ -10,22 +10,22 @@ import {
   mergePlaygroundCloudScores,
   type PlaygroundCloudScores,
 } from "@/lib/playground/merge-scores";
+import {
+  isValidBreakoutMode,
+  isValidTypeRacerMode,
+  sanitizeBreakoutScore,
+  sanitizePlaygroundCloudScores,
+  sanitizePromptRunBest,
+  sanitizeTypeRacerScore,
+} from "@/lib/playground/validate-scores";
 import type { PromptRunBestRun } from "@/lib/prompt-run/storage";
 import { createClient } from "@/lib/supabase/server";
 import { TYPE_RACER_MODES, type TypeRacerMode } from "@/lib/type-racer/constants";
 import type { TypeRacerBestScore } from "@/lib/type-racer/storage";
 
-function isBreakoutMode(value: string): value is BreakoutMode {
-  return (BREAKOUT_MODES as readonly string[]).includes(value);
-}
-
 export type PlaygroundScoreActionState = {
   error?: string;
 };
-
-function isTypeRacerMode(value: string): value is TypeRacerMode {
-  return (TYPE_RACER_MODES as readonly string[]).includes(value);
-}
 
 async function requireUserId(): Promise<{ userId: string } | { error: string }> {
   const supabase = await createClient();
@@ -44,6 +44,15 @@ export async function upsertTypeRacerBestScore(
   mode: TypeRacerMode,
   score: TypeRacerBestScore,
 ): Promise<PlaygroundScoreActionState> {
+  if (!isValidTypeRacerMode(mode)) {
+    return { error: "Invalid game mode." };
+  }
+
+  const validScore = sanitizeTypeRacerScore(score);
+  if (!validScore) {
+    return { error: "Invalid score data." };
+  }
+
   const auth = await requireUserId();
   if ("error" in auth) {
     return { error: auth.error };
@@ -64,7 +73,7 @@ export async function upsertTypeRacerBestScore(
       savedAt: existing.achieved_at,
     };
 
-    if (!isTypeRacerScoreBetter(score, current)) {
+    if (!isTypeRacerScoreBetter(validScore, current)) {
       return {};
     }
   }
@@ -73,15 +82,16 @@ export async function upsertTypeRacerBestScore(
     {
       user_id: auth.userId,
       mode,
-      wpm: score.wpm,
-      accuracy: score.accuracy,
-      achieved_at: score.savedAt,
+      wpm: validScore.wpm,
+      accuracy: validScore.accuracy,
+      achieved_at: validScore.savedAt,
     },
     { onConflict: "user_id,mode" },
   );
 
   if (error) {
-    return { error: error.message };
+    console.error("[playground] Failed to save Type Racer best score", { userId: auth.userId, code: error.code });
+    return { error: "Could not save score. Please try again." };
   }
 
   revalidatePath("/playground");
@@ -89,6 +99,11 @@ export async function upsertTypeRacerBestScore(
 }
 
 export async function upsertPromptRunBestRun(best: PromptRunBestRun): Promise<PlaygroundScoreActionState> {
+  const validBest = sanitizePromptRunBest(best);
+  if (!validBest) {
+    return { error: "Invalid run data." };
+  }
+
   const auth = await requireUserId();
   if ("error" in auth) {
     return { error: auth.error };
@@ -108,7 +123,7 @@ export async function upsertPromptRunBestRun(best: PromptRunBestRun): Promise<Pl
       savedAt: existing.achieved_at,
     };
 
-    if (!isPromptRunBestBetter(best, current)) {
+    if (!isPromptRunBestBetter(validBest, current)) {
       return {};
     }
   }
@@ -116,15 +131,16 @@ export async function upsertPromptRunBestRun(best: PromptRunBestRun): Promise<Pl
   const { error } = await supabase.from("prompt_run_best_runs").upsert(
     {
       user_id: auth.userId,
-      total_score: best.totalScore,
-      completed_rounds: best.completedRounds,
-      achieved_at: best.savedAt,
+      total_score: validBest.totalScore,
+      completed_rounds: validBest.completedRounds,
+      achieved_at: validBest.savedAt,
     },
     { onConflict: "user_id" },
   );
 
   if (error) {
-    return { error: error.message };
+    console.error("[playground] Failed to save Prompt Run best", { userId: auth.userId, code: error.code });
+    return { error: "Could not save score. Please try again." };
   }
 
   revalidatePath("/playground");
@@ -135,6 +151,15 @@ export async function upsertBreakoutBestScore(
   mode: BreakoutMode,
   score: BreakoutBestScore,
 ): Promise<PlaygroundScoreActionState> {
+  if (!isValidBreakoutMode(mode)) {
+    return { error: "Invalid game mode." };
+  }
+
+  const validScore = sanitizeBreakoutScore(score);
+  if (!validScore) {
+    return { error: "Invalid score data." };
+  }
+
   const auth = await requireUserId();
   if ("error" in auth) {
     return { error: auth.error };
@@ -155,7 +180,7 @@ export async function upsertBreakoutBestScore(
       savedAt: existing.achieved_at,
     };
 
-    if (!isBreakoutScoreBetter(score, current)) {
+    if (!isBreakoutScoreBetter(validScore, current)) {
       return {};
     }
   }
@@ -164,15 +189,16 @@ export async function upsertBreakoutBestScore(
     {
       user_id: auth.userId,
       mode,
-      score: score.score,
-      level: score.level,
-      achieved_at: score.savedAt,
+      score: validScore.score,
+      level: validScore.level,
+      achieved_at: validScore.savedAt,
     },
     { onConflict: "user_id,mode" },
   );
 
   if (error) {
-    return { error: error.message };
+    console.error("[playground] Failed to save Breakout best score", { userId: auth.userId, code: error.code });
+    return { error: "Could not save score. Please try again." };
   }
 
   revalidatePath("/playground");
@@ -182,9 +208,10 @@ export async function upsertBreakoutBestScore(
 export async function syncPlaygroundScoresFromLocal(
   local: PlaygroundCloudScores,
 ): Promise<PlaygroundScoreActionState & { scores: PlaygroundCloudScores }> {
+  const sanitizedLocal = sanitizePlaygroundCloudScores(local);
   const auth = await requireUserId();
   if ("error" in auth) {
-    return { error: auth.error, scores: local };
+    return { error: auth.error, scores: sanitizedLocal };
   }
 
   const supabase = await createClient();
@@ -199,22 +226,20 @@ export async function syncPlaygroundScoresFromLocal(
     supabase.from("breakout_best_scores").select("mode, score, level, achieved_at").eq("user_id", auth.userId),
   ]);
 
-  if (typeRacerResult.error) {
-    return { error: typeRacerResult.error.message, scores: local };
-  }
-
-  if (promptRunResult.error) {
-    return { error: promptRunResult.error.message, scores: local };
-  }
-
-  if (breakoutResult.error) {
-    return { error: breakoutResult.error.message, scores: local };
+  if (typeRacerResult.error || promptRunResult.error || breakoutResult.error) {
+    console.error("[playground] Failed to load cloud scores", {
+      userId: auth.userId,
+      typeRacerError: typeRacerResult.error?.code,
+      promptRunError: promptRunResult.error?.code,
+      breakoutError: breakoutResult.error?.code,
+    });
+    return { error: "Could not sync scores. Please try again.", scores: sanitizedLocal };
   }
 
   const remote: PlaygroundCloudScores = { typeRacer: {}, promptRun: null, breakout: {} };
 
   for (const row of typeRacerResult.data ?? []) {
-    if (!isTypeRacerMode(row.mode)) {
+    if (!isValidTypeRacerMode(row.mode)) {
       continue;
     }
 
@@ -234,7 +259,7 @@ export async function syncPlaygroundScoresFromLocal(
   }
 
   for (const row of breakoutResult.data ?? []) {
-    if (!isBreakoutMode(row.mode)) {
+    if (!isValidBreakoutMode(row.mode)) {
       continue;
     }
 
@@ -245,7 +270,7 @@ export async function syncPlaygroundScoresFromLocal(
     };
   }
 
-  const merged = mergePlaygroundCloudScores(local, remote);
+  const merged = mergePlaygroundCloudScores(sanitizedLocal, remote);
 
   for (const mode of TYPE_RACER_MODES) {
     const score = merged.typeRacer[mode];
@@ -265,7 +290,8 @@ export async function syncPlaygroundScoresFromLocal(
     );
 
     if (error) {
-      return { error: error.message, scores: merged };
+      console.error("[playground] Failed to sync Type Racer scores", { userId: auth.userId, code: error.code });
+      return { error: "Could not sync scores. Please try again.", scores: merged };
     }
   }
 
@@ -281,7 +307,8 @@ export async function syncPlaygroundScoresFromLocal(
     );
 
     if (error) {
-      return { error: error.message, scores: merged };
+      console.error("[playground] Failed to sync Prompt Run best", { userId: auth.userId, code: error.code });
+      return { error: "Could not sync scores. Please try again.", scores: merged };
     }
   }
 
@@ -303,7 +330,8 @@ export async function syncPlaygroundScoresFromLocal(
     );
 
     if (error) {
-      return { error: error.message, scores: merged };
+      console.error("[playground] Failed to sync Breakout scores", { userId: auth.userId, code: error.code });
+      return { error: "Could not sync scores. Please try again.", scores: merged };
     }
   }
 

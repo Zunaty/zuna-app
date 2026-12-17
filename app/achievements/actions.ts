@@ -9,6 +9,7 @@ import {
   sanitizeUnlocks,
   type UnlockedAchievements,
 } from "@/lib/achievements/unlocks";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export type AchievementSyncState = {
@@ -40,7 +41,8 @@ async function syncUnlocksForUser(incoming: UnlockedAchievements): Promise<Achie
     .eq("user_id", user.id);
 
   if (fetchError) {
-    return { error: fetchError.message, unlocks: local };
+    console.error("[achievements] Failed to fetch user achievements", { userId: user.id, code: fetchError.code });
+    return { error: "Could not sync achievements. Please try again.", unlocks: local };
   }
 
   const remote: UnlockedAchievements = {};
@@ -72,17 +74,20 @@ async function syncUnlocksForUser(incoming: UnlockedAchievements): Promise<Achie
     );
 
     if (insertError) {
-      return { error: insertError.message, unlocks: merged };
+      console.error("[achievements] Failed to persist achievements", { userId: user.id, code: insertError.code });
+      return { error: "Could not save achievements. Please try again.", unlocks: merged };
     }
 
     const points = getTotalPoints(getUnlockedIds(merged));
-    const { error: profileError } = await supabase
+    const profileWriter = createAdminClient() ?? supabase;
+    const { error: profileError } = await profileWriter
       .from("profiles")
       .update({ points, level: getLevelForPoints(points) })
       .eq("id", user.id);
 
     if (profileError) {
-      return { error: profileError.message, unlocks: merged };
+      console.error("[achievements] Failed to update profile stats", { userId: user.id, code: profileError.code });
+      return { error: "Could not update profile stats. Please try again.", unlocks: merged };
     }
   }
 

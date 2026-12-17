@@ -9,15 +9,8 @@ import {
   normalizePrompt,
 } from "@/lib/prompt-run/generation";
 import { buildGenerationRateLimitKey, checkGenerationRateLimit } from "@/lib/prompt-run/rate-limit";
+import { buildRateLimitHeaders, getClientIp } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
-
-function getClientIp(request: NextRequest): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) {
-    return forwarded.split(",")[0]?.trim() ?? "unknown";
-  }
-  return request.headers.get("x-real-ip") ?? "unknown";
-}
 
 export async function GET() {
   return NextResponse.json({ enabled: isPromptRunGenerationEnabled() });
@@ -70,18 +63,12 @@ export async function POST(request: NextRequest) {
   const rateLimitKey = buildGenerationRateLimitKey(user?.id, getClientIp(request));
   const dailyLimit = user ? AUTH_GENERATION_DAILY_LIMIT : GUEST_GENERATION_DAILY_LIMIT;
   const rateLimit = await checkGenerationRateLimit(rateLimitKey, dailyLimit);
+  const rateLimitHeaders = buildRateLimitHeaders(rateLimit);
 
   if (!rateLimit.allowed) {
     return NextResponse.json(
       { error: "Daily generation limit reached. Try again tomorrow." },
-      {
-        status: 429,
-        headers: {
-          "X-RateLimit-Limit": String(rateLimit.limit),
-          "X-RateLimit-Remaining": "0",
-          "X-RateLimit-Reset": String(Math.ceil(rateLimit.resetAt / 1000)),
-        },
-      },
+      { status: 429, headers: rateLimitHeaders },
     );
   }
 
@@ -104,13 +91,7 @@ export async function POST(request: NextRequest) {
         seed: result.seed,
         truncated: truncated || undefined,
       },
-      {
-        headers: {
-          "X-RateLimit-Limit": String(rateLimit.limit),
-          "X-RateLimit-Remaining": String(rateLimit.remaining),
-          "X-RateLimit-Reset": String(Math.ceil(rateLimit.resetAt / 1000)),
-        },
-      },
+      { headers: rateLimitHeaders },
     );
   } catch (error) {
     const message = error instanceof Error ? error.message : "GENERATION_FAILED";

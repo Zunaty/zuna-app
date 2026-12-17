@@ -124,12 +124,17 @@ function persistTheme(theme: ThemeName) {
 
 type ThemeProviderProps = {
   children: ReactNode;
-  initialTheme: ThemeName;
+  initialTheme?: ThemeName;
   forcedTheme?: string;
   nonce?: string;
 };
 
-export function ThemeProvider({ children, initialTheme, forcedTheme, nonce }: ThemeProviderProps) {
+export function ThemeProvider({
+  children,
+  initialTheme = themeProviderConfig.defaultTheme as ThemeName,
+  forcedTheme,
+  nonce,
+}: ThemeProviderProps) {
   const theme = useSyncExternalStore(subscribeToTheme, readStoredTheme, () => initialTheme);
   const systemTheme = useSyncExternalStore(subscribeToSystemTheme, getSystemTheme, () => "light" as ResolvedTheme);
 

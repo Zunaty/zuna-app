@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useActionState, useRef, useState } from "react";
 
-import { deleteAccount, updateDisplayName, type ProfileActionState } from "@/app/profile/actions";
+import { deleteAccount, updateAvatarUrl, updateDisplayName, type ProfileActionState } from "@/app/profile/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -83,7 +83,7 @@ export function ProfileSettings({
     });
 
     if (uploadError) {
-      setAvatarError(uploadError.message);
+      setAvatarError("Could not upload avatar. Please try again.");
       setIsAvatarLoading(false);
       return;
     }
@@ -93,20 +93,16 @@ export function ProfileSettings({
     } = supabase.storage.from(AVATAR_BUCKET).getPublicUrl(storagePath);
 
     const cacheBustedUrl = `${publicUrl}?t=${Date.now()}`;
+    const result = await updateAvatarUrl(cacheBustedUrl);
 
-    const { error: profileError } = await supabase.from("profiles").upsert({
-      id: userId,
-      avatar_url: cacheBustedUrl,
-    });
-
-    if (profileError) {
-      setAvatarError(profileError.message);
+    if (result.error) {
+      setAvatarError(result.error);
       setIsAvatarLoading(false);
       return;
     }
 
     setAvatarUrl(cacheBustedUrl);
-    setAvatarMessage("Avatar updated.");
+    setAvatarMessage(result.success ?? "Avatar updated.");
     setIsAvatarLoading(false);
     router.refresh();
   };
@@ -124,25 +120,22 @@ export function ProfileSettings({
       const { error: removeError } = await supabase.storage.from(AVATAR_BUCKET).remove(pathsToRemove);
 
       if (removeError) {
-        setAvatarError(removeError.message);
+        setAvatarError("Could not remove avatar. Please try again.");
         setIsAvatarLoading(false);
         return;
       }
     }
 
-    const { error: profileError } = await supabase.from("profiles").upsert({
-      id: userId,
-      avatar_url: null,
-    });
+    const result = await updateAvatarUrl(null);
 
-    if (profileError) {
-      setAvatarError(profileError.message);
+    if (result.error) {
+      setAvatarError(result.error);
       setIsAvatarLoading(false);
       return;
     }
 
     setAvatarUrl(null);
-    setAvatarMessage("Avatar removed.");
+    setAvatarMessage(result.success ?? "Avatar removed.");
     setIsAvatarLoading(false);
     router.refresh();
   };
@@ -220,13 +213,22 @@ export function ProfileSettings({
             <input
               ref={fileInputRef}
               type="file"
+              aria-label="Upload avatar image"
               accept="image/jpeg,image/png,image/webp,image/gif"
               className="sr-only"
               onChange={(event) => void handleAvatarUpload(event)}
             />
             <p className="text-xs text-muted-foreground">JPEG, PNG, WebP, or GIF. Max 2 MB.</p>
-            {avatarError ? <p className="text-sm text-destructive">{avatarError}</p> : null}
-            {avatarMessage ? <p className="text-sm text-muted-foreground">{avatarMessage}</p> : null}
+            {avatarError ? (
+              <p role="alert" className="text-sm text-destructive">
+                {avatarError}
+              </p>
+            ) : null}
+            {avatarMessage ? (
+              <p aria-live="polite" className="text-sm text-muted-foreground">
+                {avatarMessage}
+              </p>
+            ) : null}
           </div>
 
           <form action={displayNameAction} className="min-w-0 flex-1 space-y-4">
@@ -243,9 +245,15 @@ export function ProfileSettings({
                 maxLength={32}
               />
             </div>
-            {displayNameState.error ? <p className="text-sm text-destructive">{displayNameState.error}</p> : null}
+            {displayNameState.error ? (
+              <p role="alert" className="text-sm text-destructive">
+                {displayNameState.error}
+              </p>
+            ) : null}
             {displayNameState.success ? (
-              <p className="text-sm text-muted-foreground">{displayNameState.success}</p>
+              <p aria-live="polite" className="text-sm text-muted-foreground">
+                {displayNameState.success}
+              </p>
             ) : null}
             <Button type="submit" disabled={isDisplayNamePending}>
               {isDisplayNamePending ? "Saving…" : "Save display name"}
@@ -270,7 +278,11 @@ export function ProfileSettings({
               placeholder={DELETE_ACCOUNT_CONFIRMATION}
             />
           </div>
-          {deleteError ? <p className="text-sm text-destructive">{deleteError}</p> : null}
+          {deleteError ? (
+            <p role="alert" className="text-sm text-destructive">
+              {deleteError}
+            </p>
+          ) : null}
           <Button
             type="button"
             variant="destructive"

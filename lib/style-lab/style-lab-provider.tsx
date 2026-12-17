@@ -40,10 +40,13 @@ const StyleLabContext = createContext<StyleLabContextValue | undefined>(undefine
 
 type StyleLabProviderProps = {
   children: ReactNode;
-  initialPreference: StyleLabPreference;
+  initialPreference?: StyleLabPreference;
 };
 
-export function StyleLabProvider({ children, initialPreference }: StyleLabProviderProps) {
+export function StyleLabProvider({
+  children,
+  initialPreference = DEFAULT_STYLE_LAB_PREFERENCE,
+}: StyleLabProviderProps) {
   const preference = useSyncExternalStore(
     subscribeStyleLabPreference,
     getStyleLabPreferenceSnapshot,

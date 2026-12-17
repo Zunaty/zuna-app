@@ -1,66 +1,47 @@
-import { updateSession } from "@/lib/supabase/proxy";
-import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 
-import { hasSupabasePublicEnv, supabasePublishableKey, supabaseUrl } from "@/lib/supabase/env";
-import type { Database } from "@/types/supabase";
+import { safeRedirect } from "@/lib/auth/safe-redirect";
+import { hasSupabasePublicEnv } from "@/lib/supabase/env";
+import { updateSession } from "@/lib/supabase/proxy";
 
-function withThemeClientHints(response: NextResponse) {
-  response.headers.set("Accept-CH", "Sec-CH-Prefers-Color-Scheme");
-  return response;
-}
-
-function redirectWithCookies(request: NextRequest, response: NextResponse, pathname: string) {
+function redirectToLoginWithCookies(request: NextRequest, response: NextResponse, nextPath: string) {
   const url = request.nextUrl.clone();
-  url.pathname = pathname;
+  url.pathname = "/auth/login";
+  url.search = "";
+  url.searchParams.set("next", safeRedirect(nextPath, "/profile"));
+
   const redirectResponse = NextResponse.redirect(url);
   response.cookies.getAll().forEach((cookie) => {
-    redirectResponse.cookies.set(cookie.name, cookie.value);
+    redirectResponse.cookies.set(cookie);
   });
-  return withThemeClientHints(redirectResponse);
+
+  return redirectResponse;
 }
 
 export async function proxy(request: NextRequest) {
-  const response = withThemeClientHints(await updateSession(request));
   const pathname = request.nextUrl.pathname;
 
   if (pathname === "/auth/callback") {
-    return response;
+    return NextResponse.next({ request });
   }
 
   const code = request.nextUrl.searchParams.get("code");
   if (code) {
     const callbackUrl = new URL("/auth/callback", request.nextUrl.origin);
     callbackUrl.searchParams.set("code", code);
-    callbackUrl.searchParams.set("next", pathname);
-    return withThemeClientHints(NextResponse.redirect(callbackUrl));
+    callbackUrl.searchParams.set("next", safeRedirect(pathname, "/profile"));
+    return NextResponse.redirect(callbackUrl);
   }
 
-  if (!pathname.startsWith("/profile") || !hasSupabasePublicEnv) {
+  const isProfileRoute = pathname === "/profile" || pathname.startsWith("/profile/");
+  const { response, user } = await updateSession(request, { requireUser: isProfileRoute });
+
+  if (!isProfileRoute || !hasSupabasePublicEnv) {
     return response;
   }
 
-  const allCookies = [...request.cookies.getAll(), ...response.cookies.getAll()];
-  const cookieMap = new Map(allCookies.map((cookie) => [cookie.name, cookie.value]));
-
-  const supabase = createServerClient<Database>(supabaseUrl!, supabasePublishableKey!, {
-    cookies: {
-      getAll() {
-        return Array.from(cookieMap.entries()).map(([name, value]) => ({ name, value }));
-      },
-      setAll() {
-        // Handled by updateSession
-      },
-    },
-  });
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
   if (!user) {
-    const loginPath = `/auth/login?next=${encodeURIComponent(pathname)}`;
-    return redirectWithCookies(request, response, loginPath);
+    return redirectToLoginWithCookies(request, response, pathname);
   }
 
   return response;

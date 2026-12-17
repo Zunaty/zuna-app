@@ -88,7 +88,11 @@ export function LoginForm({ className, ...props }: AuthFormProps) {
                 onChange={(event) => setPassword(event.target.value)}
               />
             </div>
-            {error ? <p className="text-sm text-destructive">{error}</p> : null}
+            {error ? (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            ) : null}
             <Button type="submit" className="w-full" disabled={isLoading}>
               {isLoading ? "Signing in…" : "Sign in"}
             </Button>
@@ -106,6 +110,7 @@ export function LoginForm({ className, ...props }: AuthFormProps) {
 }
 
 export function SignUpForm({ className, ...props }: AuthFormProps) {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -150,7 +155,8 @@ export function SignUpForm({ className, ...props }: AuthFormProps) {
     }
 
     if (data.session) {
-      window.location.assign("/profile");
+      router.push("/profile");
+      router.refresh();
       return;
     }
 
@@ -239,12 +245,16 @@ export function SignUpForm({ className, ...props }: AuthFormProps) {
                 onChange={(event) => setConfirmPassword(event.target.value)}
               />
               {passwordsMismatch ? (
-                <p id="confirm-password-error" className="text-sm text-destructive">
+                <p id="confirm-password-error" role="alert" className="text-sm text-destructive">
                   {passwordsDoNotMatchMessage}
                 </p>
               ) : null}
             </div>
-            {error ? <p className="text-sm text-destructive">{error}</p> : null}
+            {error ? (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            ) : null}
             <Button type="submit" className="w-full" disabled={isLoading || !canSubmit}>
               {isLoading ? "Creating account…" : "Create account"}
             </Button>
@@ -326,7 +336,11 @@ export function ForgotPasswordForm({ className, ...props }: AuthFormProps) {
                 onChange={(event) => setEmail(event.target.value)}
               />
             </div>
-            {error ? <p className="text-sm text-destructive">{error}</p> : null}
+            {error ? (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            ) : null}
             <Button type="submit" className="w-full" disabled={isLoading}>
               {isLoading ? "Sending link…" : "Send reset link"}
             </Button>
@@ -420,12 +434,16 @@ export function UpdatePasswordForm({ className, ...props }: AuthFormProps) {
                 onChange={(event) => setConfirmPassword(event.target.value)}
               />
               {passwordsMismatch ? (
-                <p id="update-confirm-password-error" className="text-sm text-destructive">
+                <p id="update-confirm-password-error" role="alert" className="text-sm text-destructive">
                   {passwordsDoNotMatchMessage}
                 </p>
               ) : null}
             </div>
-            {error ? <p className="text-sm text-destructive">{error}</p> : null}
+            {error ? (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            ) : null}
             <Button type="submit" className="w-full" disabled={isLoading || !canSubmit}>
               {isLoading ? "Updating password…" : "Update password"}
             </Button>

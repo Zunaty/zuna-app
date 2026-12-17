@@ -1,0 +1,10 @@
+import { LOCAL_STORAGE_KEYS } from "@/lib/storage/keys";
+import { THEME_STORAGE_KEY } from "@/lib/theme/config";
+
+/**
+ * Tiny synchronous bootstrap script run in `<head>` before first paint so
+ * returning visitors get their saved theme and Style Lab tokens with zero flash,
+ * without reading `cookies()` or `headers()` in `app/layout.tsx` (keeping public
+ * routes eligible for static CDN caching).
+ */
+export const THEME_AND_STYLE_BOOTSTRAP_SCRIPT = `(function(){try{var r=document.documentElement;var t=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});if(t!=="light"&&t!=="dark"&&t!=="system"){t="system";}var m=t==="system"?(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):t;r.classList.remove("light","dark");r.classList.add(m);r.style.colorScheme=m;var raw=localStorage.getItem(${JSON.stringify(LOCAL_STORAGE_KEYS.styleLab)});if(!raw)return;var p=JSON.parse(raw);if(!p||typeof p!=="object")return;var c=p[m];var hsl=/^\\d{1,3}(?:\\.\\d+)? \\d{1,3}(?:\\.\\d+)?% \\d{1,3}(?:\\.\\d+)?%$/;if(c&&typeof c==="object"){if(typeof c.primary==="string"&&hsl.test(c.primary)){r.style.setProperty("--primary",c.primary);r.style.setProperty("--chart-1",c.primary);}if(typeof c.primaryForeground==="string"&&hsl.test(c.primaryForeground))r.style.setProperty("--primary-foreground",c.primaryForeground);if(typeof c.accent==="string"&&hsl.test(c.accent))r.style.setProperty("--accent",c.accent);if(typeof c.accentForeground==="string"&&hsl.test(c.accentForeground))r.style.setProperty("--accent-foreground",c.accentForeground);if(typeof c.ring==="string"&&hsl.test(c.ring))r.style.setProperty("--ring",c.ring);}if(typeof p.radius==="string"&&/^\\d+(?:\\.\\d+)?rem$/.test(p.radius))r.style.setProperty("--radius",p.radius);var fm={geist:"--font-geist-sans","dm-sans":"--font-dm-sans","source-serif":"--font-source-serif",pixel:"--font-pixel"};if(typeof p.fontPairing==="string"&&fm[p.fontPairing])r.style.setProperty("--font-sans","var("+fm[p.fontPairing]+")");}catch(e){}})();`;

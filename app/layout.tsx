@@ -4,15 +4,15 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/next";
 
 import { AchievementProvider } from "@/components/achievements/achievement-provider";
+import { AuthProvider } from "@/components/auth/auth-provider";
 import { MotionProvider } from "@/components/motion/motion-provider";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SkipToContent } from "@/components/layout/skip-to-content";
 import { StyleLabProvider } from "@/components/style-lab-provider";
 import { ThemeProvider } from "@/components/theme-provider";
-import { getServerStyleLabHtmlStyle, getServerStyleLabPreference } from "@/lib/style-lab/server";
-import { getServerResolvedThemeClass, getServerThemePreference } from "@/lib/theme/server";
 import { site } from "@/lib/data/site";
+import { THEME_AND_STYLE_BOOTSTRAP_SCRIPT } from "@/lib/theme/bootstrap-script";
 import { getSiteUrl } from "@/lib/utils";
 
 import "./globals.css";
@@ -64,39 +64,32 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [initialTheme, themeClass, initialStylePreference, styleLabHtmlStyle] = await Promise.all([
-    getServerThemePreference(),
-    getServerResolvedThemeClass(),
-    getServerStyleLabPreference(),
-    getServerStyleLabHtmlStyle(),
-  ]);
-
   return (
-    <html
-      lang="en"
-      className={[fontVariables, themeClass].filter(Boolean).join(" ")}
-      style={styleLabHtmlStyle}
-      suppressHydrationWarning
-    >
+    <html lang="en" className={fontVariables} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_AND_STYLE_BOOTSTRAP_SCRIPT }} />
+      </head>
       <body className="min-h-screen font-sans">
-        <ThemeProvider initialTheme={initialTheme}>
-          <StyleLabProvider initialPreference={initialStylePreference}>
+        <ThemeProvider>
+          <StyleLabProvider>
             <MotionProvider>
-              <AchievementProvider>
-                <div className="flex min-h-screen flex-col">
-                  <SkipToContent />
-                  <SiteHeader />
-                  <main id="main-content" className="flex-1" tabIndex={-1}>
-                    {children}
-                  </main>
-                  <SiteFooter />
-                </div>
-              </AchievementProvider>
+              <AuthProvider>
+                <AchievementProvider>
+                  <div className="flex min-h-screen flex-col">
+                    <SkipToContent />
+                    <SiteHeader />
+                    <main id="main-content" className="flex-1" tabIndex={-1}>
+                      {children}
+                    </main>
+                    <SiteFooter />
+                  </div>
+                </AchievementProvider>
+              </AuthProvider>
             </MotionProvider>
           </StyleLabProvider>
         </ThemeProvider>

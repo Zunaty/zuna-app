@@ -81,13 +81,13 @@ For prioritized platform work (launch polish, shared patterns, next game), see [
 
 ## Launch polish
 
-| Item                | Status  | Notes                                                            |
-| ------------------- | ------- | ---------------------------------------------------------------- |
-| Performance audit   | Planned | Lighthouse on key routes                                         |
-| Accessibility audit | Partial | Skip link, nav keyboard, overlay focus; contrast pass still open |
-| Per-route OG images | ✅      | Portfolio, Explore, Playground                                   |
-| Custom domain       | ✅      | victorlperez.com                                                 |
-| Analytics review    | ✅      | Pageviews + Web Vitals via Vercel; custom events optional later  |
+| Item                | Status  | Notes                                                                                           |
+| ------------------- | ------- | ----------------------------------------------------------------------------------------------- |
+| Performance audit   | Planned | Lighthouse on key routes                                                                        |
+| Accessibility audit | ✅      | Skip link, nav keyboard/`aria-current`, overlay focus, form live regions, WCAG AA contrast pass |
+| Per-route OG images | ✅      | Portfolio, Explore, Playground                                                                  |
+| Custom domain       | ✅      | victorlperez.com                                                                                |
+| Analytics review    | ✅      | Pageviews + Web Vitals via Vercel; custom events optional later                                 |
 
 ## How to use this doc
 

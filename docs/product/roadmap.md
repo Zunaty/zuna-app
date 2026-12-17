@@ -15,7 +15,7 @@ Public portfolio with an optional game-layer meta-progression system (achievemen
 The portfolio's core job is to impress visitors — get it live and fast before adding more features.
 
 - [ ] Performance audit — Lighthouse on key routes (Mapbox pages, Pokédex, Prompt Run likely heaviest)
-- [x] Accessibility audit — skip link, nav focus/Escape, overlay autofocus; reduced-motion already wired (contrast pass deferred)
+- [x] Accessibility audit — skip link, nav focus/Escape/outside-click/`aria-current`, overlay autofocus, form `role="alert"`/`aria-live`, WCAG AA contrast pass; reduced-motion wired
 - [x] Per-route OG images — portfolio + Explore + Playground (shared `lib/og/` card)
 - [x] Custom domain — victorlperez.com
 - [x] Analytics review — Vercel Analytics + Speed Insights in root layout (pageviews / Web Vitals); no custom events needed for v1

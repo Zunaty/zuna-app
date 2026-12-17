@@ -71,11 +71,11 @@ export const DEFAULT_STYLE_LAB_PREFERENCE: StyleLabPreference = {
   radius: "0.625rem",
   fontPairing: "geist",
   light: {
-    primary: "262 83% 58%",
+    primary: "262 83% 52%",
     primaryForeground: "0 0% 100%",
     accent: "262 60% 96%",
     accentForeground: "262 50% 30%",
-    ring: "262 83% 58%",
+    ring: "262 83% 52%",
   },
   dark: {
     primary: "263 70% 65%",

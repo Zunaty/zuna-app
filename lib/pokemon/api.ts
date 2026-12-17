@@ -43,9 +43,24 @@ export async function fetchPokemonList(offset: number, limit = POKEMON_PAGE_SIZE
   return fetchJson<PokemonListResponse>(`${POKEAPI_BASE}/pokemon?offset=${offset}&limit=${limit}`);
 }
 
+const POKEMON_IDENTIFIER_PATTERN = /^[a-z0-9-]+$/;
+
+export function sanitizePokemonIdentifier(idOrName: string): string | null {
+  const normalized = idOrName.trim().toLowerCase();
+  if (!normalized || normalized.length > 50 || !POKEMON_IDENTIFIER_PATTERN.test(normalized)) {
+    return null;
+  }
+  return normalized;
+}
+
 export async function fetchPokemon(idOrName: string): Promise<PokemonDetail | null> {
+  const identifier = sanitizePokemonIdentifier(idOrName);
+  if (!identifier) {
+    return null;
+  }
+
   try {
-    return await fetchJson<PokemonDetail>(`${POKEAPI_BASE}/pokemon/${idOrName.toLowerCase()}`);
+    return await fetchJson<PokemonDetail>(`${POKEAPI_BASE}/pokemon/${encodeURIComponent(identifier)}`);
   } catch {
     return null;
   }

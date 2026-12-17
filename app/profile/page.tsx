@@ -1,32 +1,20 @@
 import type { Metadata } from "next";
-
 import Link from "next/link";
-
 import { redirect } from "next/navigation";
 
 import { ProfileSettings } from "@/components/profile/profile-settings";
-
 import { ProfileStats } from "@/components/profile/profile-stats";
-
 import { PageEnter } from "@/components/motion/page-enter";
-
 import { PageShell } from "@/components/layout/page-shell";
-
 import { Button } from "@/components/ui/button";
-
 import { isAchievementId } from "@/lib/achievements/definitions";
-
 import type { UnlockedAchievements } from "@/lib/achievements/unlocks";
-
 import { site } from "@/lib/data/site";
-
 import { getUserPlaygroundScores } from "@/lib/playground/server-scores";
-
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "Profile",
-
   description: `Account and progress for ${site.name}.`,
 };
 
@@ -62,9 +50,7 @@ export default async function ProfilePage() {
   const memberSince = user.created_at
     ? new Date(user.created_at).toLocaleDateString(undefined, {
         month: "long",
-
         day: "numeric",
-
         year: "numeric",
       })
     : "—";
@@ -74,9 +60,7 @@ export default async function ProfilePage() {
       <PageEnter
         header={{
           eyebrow: "Account",
-
           title: displayName,
-
           description: "Your stats, scores, and achievements across the site.",
         }}
       >

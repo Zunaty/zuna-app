@@ -23,8 +23,7 @@ import {
   subscribeAchievementsStorage,
 } from "@/lib/achievements/storage";
 import { resolveDerivedUnlocks, type UnlockedAchievements } from "@/lib/achievements/unlocks";
-import { createClient } from "@/lib/supabase/client";
-import { hasSupabasePublicEnv } from "@/lib/supabase/env";
+import { useAuthUser } from "@/lib/auth/use-auth-user";
 
 type AchievementContextValue = {
   unlocked: UnlockedAchievements;
@@ -39,38 +38,20 @@ type AchievementProviderProps = {
 
 export function AchievementProvider({ children }: AchievementProviderProps) {
   const unlocked = useSyncExternalStore(subscribeAchievementsStorage, getUnlocksSnapshot, getServerUnlocksSnapshot);
+  const { isAuthenticated } = useAuthUser();
   const [toastIds, setToastIds] = useState<AchievementId[]>([]);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const isAuthenticatedRef = useRef(false);
+  const isAuthenticatedRef = useRef(isAuthenticated);
   const hasSyncedRef = useRef(false);
 
   useEffect(() => {
-    if (!hasSupabasePublicEnv) {
+    isAuthenticatedRef.current = isAuthenticated;
+
+    if (!isAuthenticated) {
+      hasSyncedRef.current = false;
       return;
     }
 
-    const supabase = createClient();
-
-    const applyAuthState = (authenticated: boolean) => {
-      isAuthenticatedRef.current = authenticated;
-      setIsAuthenticated(authenticated);
-    };
-
-    void supabase.auth.getUser().then(({ data: { user } }) => {
-      applyAuthState(user !== null);
-    });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      applyAuthState(session !== null);
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
-
-  useEffect(() => {
-    if (!isAuthenticated || hasSyncedRef.current) {
+    if (hasSyncedRef.current) {
       return;
     }
 
